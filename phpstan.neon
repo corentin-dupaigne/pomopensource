@@ -1,0 +1,14 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 1
+    paths:
+        - app
+        - database
+        - routes
+    ignoreErrors:
+        # The relation exists, but has no return type for Larastan to read.
+        -
+            message: "#^Relation 'settings' is not found in App\\\\Models\\\\SettingCategory model\\.$#"
+            path: app/Http/Controllers/UserSettingsController.php
