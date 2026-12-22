@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Install PHP dependencies
-FROM php:8.2-alpine AS deps
+FROM php:8.4-alpine AS deps
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY composer.json composer.lock ./
@@ -16,7 +16,7 @@ COPY . .
 RUN composer dump-autoload --optimize --no-dev
 
 # Stage 3: Final image
-FROM php:8.2-fpm-alpine
+FROM php:8.4-fpm-alpine
 
 RUN apk add --no-cache \
         nginx \
