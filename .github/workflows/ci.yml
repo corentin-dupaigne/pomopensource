@@ -11,7 +11,7 @@ permissions:
 env:
   # Must match the versions in the Dockerfile.
   PHP_VERSION: "8.4"
-  NODE_VERSION: "20"
+  NODE_VERSION: "24"
 
 jobs:
   tests:
