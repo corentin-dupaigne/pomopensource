@@ -1,0 +1,4 @@
+# Known container hardening gaps. Remove each line once it is fixed.
+DS-0002
+KSV-0014
+KSV-0118

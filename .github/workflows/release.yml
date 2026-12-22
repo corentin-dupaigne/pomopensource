@@ -17,7 +17,13 @@ env:
   IMAGE: ghcr.io/corentin-dupaigne/pomopensource/pomopensource
 
 jobs:
+  checks:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: write # to commit the new version to master

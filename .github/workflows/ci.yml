@@ -1,0 +1,130 @@
+name: ci
+
+on:
+  pull_request:
+  # release.yml runs these same checks before it builds the image.
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # Must match the versions in the Dockerfile.
+  PHP_VERSION: "8.2"
+  NODE_VERSION: "20"
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: pdo_sqlite
+          coverage: none
+
+      - run: npm ci
+      - run: npm run build
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare the environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - run: vendor/bin/pest
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+
+      # Only the files the pull request touches: older ones predate Pint.
+      - name: Pint
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -o pipefail
+          git diff --name-only -z --diff-filter=ACMR "origin/${BASE_REF}...HEAD" -- '*.php' ':!*.blade.php' \
+            | xargs -0 -r vendor/bin/pint --test
+
+      - name: Larastan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+  # Report only until Laravel is upgraded: remove continue-on-error to block.
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+
+      - run: composer audit --locked
+        continue-on-error: true
+
+      - run: npm audit --package-lock-only
+        continue-on-error: true
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" \
+            zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 \
+            git /repo --redact --no-banner
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Helm lint
+        run: helm lint pomopensource --set mysql.enabled=false
+
+      - name: Trivy
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            aquasec/trivy:0.71.2@sha256:f5d0e600ecda7449e2a9b272805aef698631d3bb3f3a739a750de2c6819acdc9 \
+            config --helm-set mysql.enabled=false --severity HIGH,CRITICAL --exit-code 1 .
