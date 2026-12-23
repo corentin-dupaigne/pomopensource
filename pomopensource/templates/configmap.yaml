@@ -6,11 +6,19 @@ metadata:
 data:
   APP_ENV: {{ .Values.app.env | quote }}
   APP_URL: {{ .Values.app.url | quote }}
+{{- if eq (include "pomopensource.dbConnection" .) "pgsql" }}
+  DB_CONNECTION: "pgsql"
+  DB_HOST: {{ required "postgres.host is required to use Postgres" .Values.postgres.host | quote }}
+  DB_PORT: {{ .Values.postgres.port | quote }}
+  DB_DATABASE: {{ .Values.postgres.database | quote }}
+  DB_USERNAME: {{ .Values.postgres.username | quote }}
+{{- else }}
   DB_CONNECTION: "mysql"
   DB_HOST: {{ printf "%s-mysql" .Release.Name | quote }}
   DB_PORT: "3306"
   DB_DATABASE: {{ .Values.mysql.auth.database | quote }}
   DB_USERNAME: {{ .Values.mysql.auth.username | quote }}
+{{- end }}
 {{- if .Values.discord.clientId }}
   DISCORD_CLIENT_ID: {{ .Values.discord.clientId | quote }}
   # Discord serves the Activity in a cross-site iframe.

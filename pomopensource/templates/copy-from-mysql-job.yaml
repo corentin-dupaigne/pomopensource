@@ -1,0 +1,69 @@
+{{- if .Values.copyFromMysql.enabled }}
+{{- if gt (int .Values.replicaCount) 0 }}
+{{- fail "copyFromMysql needs replicaCount: 0, or what the app saves meanwhile is lost" }}
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "pomopensource.fullname" . }}-copy-from-mysql
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pomopensource.labels" . | nindent 4 }}
+spec:
+  backoffLimit: 0
+  # The pods have none of the app's labels: the Service would send them traffic.
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: copy
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        # Instead of the entrypoint, which seeds the settings before the copy.
+        command: ["/bin/sh", "-ec"]
+        args:
+        - |
+          php artisan migrate --force
+          php artisan db:copy-from-mysql
+        env:
+        - name: APP_ENV
+          value: {{ .Values.app.env | quote }}
+        - name: APP_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "pomopensource.appSecretName" . }}
+              key: {{ include "pomopensource.appSecretKey" . }}
+        - name: DB_CONNECTION
+          value: "pgsql"
+        - name: DB_HOST
+          value: {{ required "postgres.host is required to use Postgres" .Values.postgres.host | quote }}
+        - name: DB_PORT
+          value: {{ .Values.postgres.port | quote }}
+        - name: DB_DATABASE
+          value: {{ .Values.postgres.database | quote }}
+        - name: DB_USERNAME
+          value: {{ .Values.postgres.username | quote }}
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "pomopensource.postgresSecretName" . }}
+              key: {{ .Values.postgres.existingSecretPasswordKey }}
+        - name: OLD_DB_HOST
+          value: {{ printf "%s-mysql" .Release.Name | quote }}
+        - name: OLD_DB_DATABASE
+          value: {{ .Values.mysql.auth.database | quote }}
+        - name: OLD_DB_USERNAME
+          value: {{ .Values.mysql.auth.username | quote }}
+        - name: OLD_DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "pomopensource.dbSecretName" . }}
+              key: {{ include "pomopensource.dbSecretPasswordKey" . }}
+        securityContext:
+          allowPrivilegeEscalation: false
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            memory: 256Mi
+{{- end }}
