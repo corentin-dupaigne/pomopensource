@@ -39,6 +39,20 @@ discord:
   existingSecret: ""
   existingSecretKey: DISCORD_CLIENT_SECRET
 
+# The database the app uses: mysql (the bundled one) or pgsql (see postgres).
+database:
+  connection: mysql
+
+# An existing Postgres database: the chart does not create one.
+postgres:
+  host: ""
+  port: 5432
+  database: pomopensource
+  username: pomopensource
+  # Secret holding the password. Required to use Postgres.
+  existingSecret: ""
+  existingSecretPasswordKey: password
+
 mysql:
   enabled: true
   auth:

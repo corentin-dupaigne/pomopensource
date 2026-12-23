@@ -35,8 +35,13 @@ spec:
         - name: DB_PASSWORD
           valueFrom:
             secretKeyRef:
+              {{- if eq (include "pomopensource.dbConnection" .) "pgsql" }}
+              name: {{ include "pomopensource.postgresSecretName" . }}
+              key: {{ .Values.postgres.existingSecretPasswordKey }}
+              {{- else }}
               name: {{ include "pomopensource.dbSecretName" . }}
               key: {{ include "pomopensource.dbSecretPasswordKey" . }}
+              {{- end }}
         {{- if .Values.discord.clientId }}
         - name: DISCORD_CLIENT_SECRET
           valueFrom:

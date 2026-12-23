@@ -67,7 +67,21 @@ otherwise the chart-managed Secret.
 {{- end }}
 
 {{/*
-Name of the Secret holding the DB password. Mirrors the Bitnami MySQL subchart
+The database the app uses: mysql or pgsql.
+*/}}
+{{- define "pomopensource.dbConnection" -}}
+{{- if not (has .Values.database.connection (list "mysql" "pgsql")) -}}
+{{- fail "database.connection must be mysql or pgsql" -}}
+{{- end -}}
+{{- .Values.database.connection -}}
+{{- end }}
+
+{{- define "pomopensource.postgresSecretName" -}}
+{{- required "postgres.existingSecret is required to use Postgres" .Values.postgres.existingSecret -}}
+{{- end }}
+
+{{/*
+Name of the Secret holding the MySQL password. Mirrors the Bitnami MySQL subchart
 naming: `<release>-mysql` when it manages the secret, or the user-provided
 existingSecret name.
 */}}
