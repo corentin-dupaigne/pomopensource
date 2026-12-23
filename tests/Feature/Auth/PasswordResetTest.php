@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
 test('reset password link screen can be rendered', function () {
@@ -56,5 +57,24 @@ test('password can be reset with valid token', function () {
             ->assertRedirect(route('login'));
 
         return true;
+    });
+});
+
+test('the case of the email does not matter to reset a password', function () {
+    Notification::fake();
+
+    $user = User::factory()->create(['email' => 'me@example.com']);
+
+    $this->post('/forgot-password', ['email' => 'Me@Example.com']);
+
+    Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+        $this->post('/reset-password', [
+            'token' => $notification->token,
+            'email' => 'ME@example.com',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertSessionHasNoErrors();
+
+        return Hash::check('new-password', $user->fresh()->password);
     });
 });

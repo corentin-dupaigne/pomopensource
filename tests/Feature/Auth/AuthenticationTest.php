@@ -21,6 +21,17 @@ test('users can authenticate using the login screen', function () {
     $response->assertRedirect('/');
 });
 
+test('the case of the email does not matter to sign in', function () {
+    $user = User::factory()->create(['email' => 'me@example.com']);
+
+    $this->post('/login', [
+        'email' => 'Me@Example.com',
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+});
+
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 

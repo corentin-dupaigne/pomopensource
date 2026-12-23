@@ -23,8 +23,9 @@ RUN apk add --no-cache \
         supervisor \
         netcat-openbsd \
         libpng-dev \
+        libpq-dev \
         libzip-dev \
-    && docker-php-ext-install -j$(nproc) pdo_mysql zip gd opcache \
+    && docker-php-ext-install -j$(nproc) pdo_mysql pdo_pgsql zip gd opcache \
     && rm -rf /tmp/*
 
 COPY docker/nginx.conf /etc/nginx/nginx.conf
