@@ -53,6 +53,11 @@ postgres:
   existingSecret: ""
   existingSecretPasswordKey: password
 
+# One-time copy of the bundled MySQL into postgres, which must be empty.
+# Needs replicaCount: 0.
+copyFromMysql:
+  enabled: false
+
 mysql:
   enabled: true
   auth:
