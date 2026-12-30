@@ -34,6 +34,8 @@ return [
         'client_id' => env('DISCORD_CLIENT_ID'),
         'client_secret' => env('DISCORD_CLIENT_SECRET'),
         'api_url' => env('DISCORD_API_URL', 'https://discord.com/api'),
+        // The pomopensource community server. Empty hides every link to it.
+        'invite_url' => env('DISCORD_INVITE_URL', 'https://discord.gg/BneAcrHMZK'),
     ],
 
     'slack' => [

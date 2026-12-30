@@ -52,3 +52,9 @@ test('opening the stats calendar is counted, and the old detail tab still is', f
     expect(clicks('stats_calendar'))->toBe(1)
         ->and(clicks('stats_detail'))->toBe(1);
 });
+
+test('a click on the community server invite is counted', function () {
+    $this->postJson('/usage/clicks', ['element' => 'discord_invite', 'context' => 'activity'])->assertNoContent();
+
+    expect(clicks('discord_invite'))->toBe(1);
+});

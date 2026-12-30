@@ -51,8 +51,8 @@
         </button>
 
         <StatsModal v-if="showStatsModal" :isAuthenticated="isAuthenticated" @close="toggleStatsModal" />
-        <LeaderboardModal v-if="showLeaderboardModal" @close="toggleLeaderboardModal" />
-        <SettingsModal v-if="showSettingsModal" @close="toggleSettingsModal" @saved="handleSettingsSaved" />
+        <LeaderboardModal v-if="showLeaderboardModal" :discordInvite="discordInvite" @close="toggleLeaderboardModal" />
+        <SettingsModal v-if="showSettingsModal" :discordInvite="discordInvite" @close="toggleSettingsModal" @saved="handleSettingsSaved" />
         </template>
         <Toast />
     </div>
@@ -96,6 +96,11 @@ export default {
             default: false
         },
         discordClientId: {
+            type: String,
+            default: null
+        },
+        // The community server's invite, or nothing to hide the links to it.
+        discordInvite: {
             type: String,
             default: null
         },

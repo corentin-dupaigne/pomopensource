@@ -65,6 +65,7 @@
                         <button @click="invite" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/10 text-white hover:bg-white/20 transition">
                             <i class="fas fa-user-plus mr-1.5" aria-hidden="true"></i>Invite a friend
                         </button>
+                        <DiscordInvite :url="discordInvite">Or focus with others in the pomopensource server</DiscordInvite>
                     </div>
                     <div v-else :class="{ 'opacity-60': loading }">
                     <!-- The server's time together comes first: the board is
@@ -144,6 +145,11 @@
                             <span class="shrink-0 text-sm font-semibold tabular-nums">{{ duration(entry.minutes) }}</span>
                         </li>
                     </ol>
+
+                    <!-- Alone on the board: others to focus with are a click away. -->
+                    <p v-if="discordInvite && board.together.members === 1" class="mt-4 short:mt-2 text-center">
+                        <DiscordInvite :url="discordInvite">Nobody to focus with? Join the pomopensource server</DiscordInvite>
+                    </p>
                     </div>
                 </template>
             </div>
@@ -155,6 +161,7 @@
 import axios from 'axios';
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import DiscordAvatar from './DiscordAvatar.vue';
+import DiscordInvite from './DiscordInvite.vue';
 import { discordInstanceId, discordDisplayName, inviteToActivity } from '../discord.js';
 import { useToast } from '../composables/toast.js';
 
@@ -177,7 +184,10 @@ const duration = (minutes) => {
 };
 
 export default {
-    components: { DiscordAvatar },
+    components: { DiscordAvatar, DiscordInvite },
+    props: {
+        discordInvite: { type: String, default: null },
+    },
     emits: ['close'],
     setup() {
         const modalRef = ref(null);
