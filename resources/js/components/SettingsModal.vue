@@ -150,6 +150,10 @@
                     </div>
                 </div>
             </div>
+
+            <div v-if="discordInvite" class="shrink-0 flex justify-center pt-3 short:pt-2 border-t border-white/20">
+                <DiscordInvite :url="discordInvite">Join the pomopensource community on Discord</DiscordInvite>
+            </div>
         </div>
     </div>
 </template>
@@ -159,6 +163,7 @@ import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from
 import axios from 'axios';
 import { useToast } from '../composables/toast.js';
 import CustomSelect from './CustomSelect.vue';
+import DiscordInvite from './DiscordInvite.vue';
 import { isEnabled, settingsCategories as loadedCategories, alertSoundUrl, audioVolume } from '../composables/settings.js';
 import { callTimer } from '../composables/callTimer.js';
 
@@ -184,7 +189,10 @@ const debounce = (fn, delay) => {
 };
 
 export default {
-    components: { CustomSelect },
+    components: { CustomSelect, DiscordInvite },
+    props: {
+        discordInvite: { type: String, default: null },
+    },
     emits: ['close', 'saved'],
     setup(_, { emit }) {
         const { error } = useToast();

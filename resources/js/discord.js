@@ -216,6 +216,18 @@ export async function inviteToActivity() {
     await sdk.commands.openInviteDialog();
 }
 
+/**
+ * Open a link outside the app. In the Activity's frame a plain link goes
+ * nowhere: Discord opens it, and asks first for sites it does not know.
+ */
+export async function openLink(url) {
+    if (sdk) {
+        await sdk.commands.openExternalLink({ url });
+        return;
+    }
+    window.open(url, '_blank', 'noopener');
+}
+
 const flushPresence = () => {
     if (!authenticated || !pendingPresence) return;
     const activity = pendingPresence;

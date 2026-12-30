@@ -25,6 +25,7 @@ class ClickCountController extends Controller
         'leaderboard',
         'fullscreen',
         'manage_subjects',
+        'discord_invite',
     ];
 
     public const CONTEXTS = ['activity', 'website'];
