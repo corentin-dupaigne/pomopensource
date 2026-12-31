@@ -4,11 +4,21 @@
         v-if="url && round"
         type="button"
         @click="join"
-        aria-label="Join the pomopensource server on Discord"
+        :aria-label="isNew ? 'Join the new pomopensource server on Discord' : 'Join the pomopensource server on Discord'"
         title="Join the pomopensource server"
         class="flex items-center justify-center p-2 text-xl text-white/90 hover:text-white transition"
     >
-        <i class="fab fa-discord drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" aria-hidden="true"></i>
+        <!-- Positioned by its parent (fixed in the corner), so the badge
+             holds on to the icon instead. -->
+        <span class="relative">
+            <i class="fab fa-discord drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" aria-hidden="true"></i>
+            <!-- The server is new: few members yet, said before Discord shows it. -->
+            <span
+                v-if="isNew"
+                class="new-badge absolute -top-4 -right-5 px-1.5 rounded-full bg-amber-400 text-neutral-900 text-[10px] font-bold uppercase leading-4 shadow"
+                aria-hidden="true"
+            >new</span>
+        </span>
     </button>
     <button
         v-else-if="url"
@@ -31,6 +41,7 @@ export default {
     props: {
         url: { type: String, default: null },
         round: { type: Boolean, default: false },
+        isNew: { type: Boolean, default: false },
     },
     setup(props) {
         const join = async () => {
@@ -47,3 +58,18 @@ export default {
     },
 };
 </script>
+
+<style scoped>
+/* Draws the eye once, then stays still. */
+.new-badge {
+    animation: new-pop 0.6s ease-out 1s 2;
+}
+
+@keyframes new-pop {
+    50% { transform: scale(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .new-badge { animation: none; }
+}
+</style>

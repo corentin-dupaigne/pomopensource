@@ -55,6 +55,7 @@
             v-if="!subjectsNotice"
             round
             :url="discordInvite"
+            :isNew="discordInviteNew"
             class="discord-corner quiet-fade hide-when-minimal fixed z-10"
         />
 
@@ -113,6 +114,11 @@ export default {
         discordInvite: {
             type: String,
             default: null
+        },
+        // Whether the community server is still new (see config/services.php).
+        discordInviteNew: {
+            type: Boolean,
+            default: false
         },
         // Tell this account, once, that projects and notes became one field.
         subjectsNotice: {
