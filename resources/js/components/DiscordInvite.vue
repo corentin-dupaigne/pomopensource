@@ -4,7 +4,7 @@
         v-if="url && round"
         type="button"
         @click="join"
-        :aria-label="isNew ? 'Join the new pomopensource server on Discord' : 'Join the pomopensource server on Discord'"
+        :aria-label="showNew ? 'Join the new pomopensource server on Discord' : 'Join the pomopensource server on Discord'"
         title="Join the pomopensource server"
         class="flex items-center justify-center p-2 text-xl text-white/90 hover:text-white transition"
     >
@@ -14,7 +14,7 @@
             <i class="fab fa-discord drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" aria-hidden="true"></i>
             <!-- The server is new: few members yet, said before Discord shows it. -->
             <span
-                v-if="isNew"
+                v-if="showNew"
                 class="new-badge absolute -top-4 -right-5 px-1.5 rounded-full bg-amber-400 text-neutral-900 text-[10px] font-bold uppercase leading-4 shadow"
                 aria-hidden="true"
             >new</span>
@@ -35,6 +35,27 @@
 import { openLink } from '../discord.js';
 import { countClick } from '../composables/clicks.js';
 import { useToast } from '../composables/toast.js';
+import { ref, computed } from 'vue';
+
+// Once any link to the server is clicked on this device, it is no longer
+// news: the badge goes. Shared by every link, and kept across visits.
+const SEEN_KEY = 'discordInviteSeen';
+const readSeen = () => {
+    try {
+        return localStorage.getItem(SEEN_KEY) === '1';
+    } catch {
+        return false;
+    }
+};
+const seen = ref(readSeen());
+const markSeen = () => {
+    seen.value = true;
+    try {
+        localStorage.setItem(SEEN_KEY, '1');
+    } catch {
+        // Storage refused: the badge still goes until the page reloads.
+    }
+};
 
 // The pomopensource community server, where people focus together.
 export default {
@@ -44,8 +65,11 @@ export default {
         isNew: { type: Boolean, default: false },
     },
     setup(props) {
+        const showNew = computed(() => props.isNew && !seen.value);
+
         const join = async () => {
             countClick('discord_invite');
+            markSeen();
             try {
                 await openLink(props.url);
             } catch (error) {
@@ -54,7 +78,7 @@ export default {
             }
         };
 
-        return { join };
+        return { join, showNew };
     },
 };
 </script>
