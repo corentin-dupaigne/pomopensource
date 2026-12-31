@@ -44,7 +44,7 @@
                 </div>
 
                 <!-- Settings content -->
-                <div class="modal-body flex-1 min-h-0 w-full sm:w-3/4 sm:pl-4 pb-2">
+                <div ref="bodyRef" class="modal-body flex-1 min-h-0 w-full sm:w-3/4 sm:pl-4 pb-2" :class="{ 'more-below': moreBelow, 'pr-3': scrollable }" @scroll="checkMoreBelow">
                     <!-- The Discord call's timer, shared by everyone in it. -->
                     <div v-if="activeCategory === CALL_CATEGORY.name">
                         <div v-for="field in CALL_FIELDS" :key="field.type" class="mb-6">
@@ -139,7 +139,7 @@
                                             :aria-label="`${setting.name}: ${setting.value}`"
                                             @input="debouncedSave(setting)"
                                             @change="setting.key === 'alert_volume' && previewSound()"
-                                            class="range-slider ml-2 w-full cursor-pointer focus:outline-none"
+                                            class="range-slider ml-2 mr-1 w-full cursor-pointer focus:outline-none"
                                             :style="{ '--pct': setting.value + '%' }"
                                         />
                                     </div>
@@ -151,7 +151,9 @@
                 </div>
             </div>
 
-            <div v-if="discordInvite" class="shrink-0 flex justify-center pt-3 short:pt-2 border-t border-white/20">
+            <!-- In line with the settings column, at the same distance from the
+                 settings above as from the frame's edge below. -->
+            <div v-if="discordInvite" class="invite-row shrink-0 flex pt-2 sm:pt-4">
                 <DiscordInvite :url="discordInvite">Join the pomopensource community on Discord</DiscordInvite>
             </div>
         </div>
@@ -292,6 +294,21 @@ export default {
             modalRef.value?.focus();
         });
 
+        // Fade the bottom while there is more to scroll to, as in the
+        // leaderboard: settings cut at the edge otherwise look like all there is.
+        const bodyRef = ref(null);
+        const moreBelow = ref(false);
+        // With a scrollbar, a gap keeps it off the fields.
+        const scrollable = ref(false);
+        const checkMoreBelow = () => {
+            const body = bodyRef.value;
+            moreBelow.value = Boolean(body) && body.scrollHeight - body.scrollTop - body.clientHeight > 4;
+            scrollable.value = Boolean(body) && body.scrollHeight > body.clientHeight + 1;
+        };
+        watch([activeCategory, settingsCategories], () => nextTick(checkMoreBelow), { deep: true });
+        window.addEventListener('resize', checkMoreBelow);
+        onUnmounted(() => window.removeEventListener('resize', checkMoreBelow));
+
         // Plays the chosen alert sound at the chosen volume, from the start
         // if it is already playing.
         const preview = new Audio();
@@ -325,6 +342,10 @@ export default {
             activeCategory,
             isSaving,
             modalRef,
+            bodyRef,
+            moreBelow,
+            scrollable,
+            checkMoreBelow,
             getActiveGroups,
             saveSetting,
             debouncedSave,
@@ -346,6 +367,20 @@ export default {
 
 .modal-body {
     overflow-y: auto;
+    /* The volume's thumb grows on hover: at 100 it would pass the edge and
+       bring a horizontal scrollbar. */
+    overflow-x: hidden;
+}
+
+.more-below {
+    mask-image: linear-gradient(to bottom, black calc(100% - 2.5rem), transparent);
+}
+
+/* Where the settings column starts, past the categories' (see the row above). */
+@media (min-width: 640px) {
+    .invite-row {
+        padding-left: calc(25% + 2rem);
+    }
 }
 
 .modal-body::-webkit-scrollbar {

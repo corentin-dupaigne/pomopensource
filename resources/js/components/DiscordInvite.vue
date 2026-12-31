@@ -1,9 +1,20 @@
 <template>
+    <!-- The icon alone, shaded to stay seen on light backgrounds. -->
     <button
-        v-if="url"
+        v-if="url && round"
         type="button"
         @click="join"
-        class="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white underline-offset-2 hover:underline transition"
+        aria-label="Join the pomopensource server on Discord"
+        title="Join the pomopensource server"
+        class="flex items-center justify-center p-2 text-xl text-white/90 hover:text-white transition"
+    >
+        <i class="fab fa-discord drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" aria-hidden="true"></i>
+    </button>
+    <button
+        v-else-if="url"
+        type="button"
+        @click="join"
+        class="inline-flex items-center gap-1.5 text-sm text-white/80 hover:text-white underline-offset-2 hover:underline transition"
     >
         <i class="fab fa-discord" aria-hidden="true"></i>
         <span><slot /></span>
@@ -19,6 +30,7 @@ import { useToast } from '../composables/toast.js';
 export default {
     props: {
         url: { type: String, default: null },
+        round: { type: Boolean, default: false },
     },
     setup(props) {
         const join = async () => {

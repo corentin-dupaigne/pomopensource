@@ -50,6 +50,14 @@
             <span class="text-sm">{{ isFullscreen ? 'exit full screen' : 'full screen' }}</span>
         </button>
 
+        <!-- The community server, in the corner the full screen button leaves. -->
+        <DiscordInvite
+            v-if="!subjectsNotice"
+            round
+            :url="discordInvite"
+            class="discord-corner quiet-fade hide-when-minimal fixed z-10"
+        />
+
         <StatsModal v-if="showStatsModal" :isAuthenticated="isAuthenticated" @close="toggleStatsModal" />
         <LeaderboardModal v-if="showLeaderboardModal" :discordInvite="discordInvite" @close="toggleLeaderboardModal" />
         <SettingsModal v-if="showSettingsModal" :discordInvite="discordInvite" @close="toggleSettingsModal" @saved="handleSettingsSaved" />
@@ -66,6 +74,7 @@ import Footer from '../components/Footer.vue';
 import StatsModal from '../components/StatsModal.vue';
 import SettingsModal from '../components/SettingsModal.vue';
 import LeaderboardModal from '../components/LeaderboardModal.vue';
+import DiscordInvite from '../components/DiscordInvite.vue';
 import Toast from '../components/Toast.vue';
 import axios from 'axios';
 import { countClick } from '../composables/clicks.js';
@@ -84,6 +93,7 @@ export default {
         StatsModal,
         SettingsModal,
         LeaderboardModal,
+        DiscordInvite,
         Toast,
     },
     props: {
@@ -464,6 +474,17 @@ export default {
 .fullscreen-toggle {
     bottom: calc(1.5rem + var(--saib));
     right: calc(1.5rem + var(--sair));
+}
+
+.discord-corner {
+    bottom: calc(1.5rem + var(--saib));
+    left: calc(1.5rem + var(--sail));
+}
+
+/* As close to the edge as the header's buttons, in the Activity's frame. */
+.app.activity .discord-corner {
+    bottom: calc(0.75rem + var(--saib));
+    left: calc(0.75rem + var(--sail));
 }
 
 .main-content {
