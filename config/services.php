@@ -36,6 +36,9 @@ return [
         'api_url' => env('DISCORD_API_URL', 'https://discord.com/api'),
         // The pomopensource community server. Empty hides every link to it.
         'invite_url' => env('DISCORD_INVITE_URL', 'https://discord.gg/BneAcrHMZK'),
+        // Until this day the app calls the server new: it explains why it has
+        // few members yet. Empty never does.
+        'invite_new_until' => env('DISCORD_INVITE_NEW_UNTIL', '2027-01-31'),
     ],
 
     'slack' => [

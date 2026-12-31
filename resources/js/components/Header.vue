@@ -31,16 +31,10 @@
             <button
                 v-if="leaderboard"
                 @click="$emit('toggleLeaderboard')"
-                :aria-label="discordSession.leaderboardNew ? 'Open this server\'s leaderboard (new)' : 'Open this server\'s leaderboard'"
+                aria-label="Open this server's leaderboard"
                 class="relative flex items-center space-x-1 py-2 px-3 bg-white/10 text-white rounded-full hover:bg-white/20 transition"
             >
                 <i class="fas fa-trophy" aria-hidden="true"></i>
-                <!-- Until the account first opens one. -->
-                <span
-                    v-if="discordSession.leaderboardNew"
-                    class="new-badge absolute -top-1.5 -right-1.5 px-1.5 rounded-full bg-amber-400 text-neutral-900 text-[10px] font-bold uppercase leading-4 shadow"
-                    aria-hidden="true"
-                >new</span>
             </button>
             <button
                 @click="$emit('toggleStats')"
@@ -187,19 +181,6 @@ export default {
         min-width: 2.25rem;
         min-height: 2.25rem;
     }
-}
-
-/* Draws the eye once, then stays still. */
-.new-badge {
-    animation: new-pop 0.6s ease-out 1s 2;
-}
-
-@keyframes new-pop {
-    50% { transform: scale(1.25); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .new-badge { animation: none; }
 }
 
 /* The stats button, while the hint points at it. */
