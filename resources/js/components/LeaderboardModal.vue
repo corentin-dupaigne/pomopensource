@@ -60,7 +60,7 @@
                     </button>
                 </div>
                 <template v-else-if="board">
-                    <div v-if="board.entries.length === 0" class="flex flex-col items-center gap-3 py-8 text-center text-sm text-white/70">
+                    <div v-if="board.entries.length === 0" class="flex flex-col items-center gap-3 pt-8 text-center text-sm text-white/70">
                         <p>Nobody has focused in this server's calls {{ EMPTY[period] }}. Start a pomodoro to be first.</p>
                         <button @click="invite" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/10 text-white hover:bg-white/20 transition">
                             <i class="fas fa-user-plus mr-1.5" aria-hidden="true"></i>Invite a friend
@@ -148,7 +148,7 @@
 
                     <!-- Alone on the board: others to focus with are a click away. -->
                     <p v-if="discordInvite && board.together.members === 1" class="mt-4 short:mt-2 text-center">
-                        <DiscordInvite :url="discordInvite">Nobody to focus with? Join the pomopensource server</DiscordInvite>
+                        <DiscordInvite :url="discordInvite">Focus with others in the pomopensource server</DiscordInvite>
                     </p>
                     </div>
                 </template>
