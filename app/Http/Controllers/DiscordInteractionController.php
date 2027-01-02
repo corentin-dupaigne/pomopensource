@@ -31,7 +31,8 @@ class DiscordInteractionController extends Controller
         if (($interaction['type'] ?? null) === self::PING) {
             return response()->json(['type' => self::PONG]);
         }
-        abort_unless(($interaction['type'] ?? null) === self::COMMAND && ($interaction['data']['name'] ?? null) === 'goal', 400);
+        $command = $interaction['data']['name'] ?? null;
+        abort_unless(($interaction['type'] ?? null) === self::COMMAND && in_array($command, ['goal', 'status'], true), 400);
 
         $discordId = (string) ($interaction['member']['user']['id'] ?? $interaction['user']['id'] ?? '');
         $user = $discordId ? User::where('discord_id', $discordId)->first() : null;
@@ -39,12 +40,16 @@ class DiscordInteractionController extends Controller
             return $this->reply("Your focus time isn't on pomopensource yet. Join a voice channel, click 🚀 **Activities** and pick **pomopensource**, then set your goal again.", private: true);
         }
 
-        $options = collect($interaction['data']['options'] ?? [])->pluck('value', 'name');
-        if (! $options->has('hours')) {
+        if ($command === 'status') {
             return $this->reply($this->status($user), private: true);
         }
 
-        $period = $options->get('period') === 'week' ? 'week' : 'day';
+        $options = collect($interaction['data']['options'] ?? [])->pluck('value', 'name');
+        if (! $options->has('hours') || ! in_array($options->get('period'), ['day', 'week'], true)) {
+            return $this->reply('Say how many hours, and for when: `/goal hours:4 period:today`.', private: true);
+        }
+
+        $period = $options->get('period');
         $minutes = (int) round($options->get('hours') * 60);
         $max = FocusGoal::PERIODS[$period] * 24 * 60;
         if ($minutes < 15 || $minutes > $max) {
@@ -83,7 +88,7 @@ class DiscordInteractionController extends Controller
     {
         $goals = FocusGoal::where('user_id', $user->id)->where('ends_at', '>', now())->orderBy('period')->get();
         if ($goals->isEmpty()) {
-            return 'No goal yet. Set one with `/goal hours:4`, or `/goal hours:20 period:this week`.';
+            return 'No goal yet. Set one with `/goal hours:4 period:today`, or `/goal hours:20 period:this week`.';
         }
 
         return $goals->map(function (FocusGoal $goal) {
