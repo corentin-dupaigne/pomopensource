@@ -92,17 +92,31 @@ test('a goal for the week lasts 7 days, next to the one for today', function () 
         ->and(FocusGoal::where('period', 'week')->sole()->ends_at->toDateTimeString())->toBe('2027-01-09 09:00:00');
 });
 
-test('a new goal replaces the one of the same period, reached or not', function () {
+test('a new goal replaces the one of the same period still running', function () {
     goal($this, ['period' => 'day', 'hours' => 2]);
-    FocusGoal::query()->update(['reached_at' => now()]);
     $this->travel(3)->hours();
 
     goal($this, ['period' => 'day', 'hours' => 5]);
 
     $goal = FocusGoal::sole();
     expect($goal->minutes)->toBe(300)
-        ->and($goal->reached_at)->toBeNull()
         ->and($goal->starts_at->toDateTimeString())->toBe('2027-01-02 12:00:00');
+});
+
+test('a reached goal is kept when a new one starts, and ends then', function () {
+    goal($this, ['period' => 'day', 'hours' => 2]);
+    FocusGoal::query()->update(['reached_at' => now()]);
+    $this->travel(3)->hours();
+
+    goal($this, ['period' => 'day', 'hours' => 5]);
+
+    [$reached, $running] = FocusGoal::orderBy('id')->get();
+    expect($reached->minutes)->toBe(120)
+        ->and($reached->ends_at->toDateTimeString())->toBe('2027-01-02 12:00:00')
+        ->and($running->minutes)->toBe(300)
+        ->and($running->reached_at)->toBeNull();
+    // Only the running one is shown.
+    expect(status($this)->json('data.content'))->toStartWith('Today: **0min** of 5h');
 });
 
 test('goals out of range are refused, seen only by their author', function (array $options) {
