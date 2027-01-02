@@ -43,12 +43,15 @@ class DiscordBot
     }
 
     /**
-     * The ID of a server's text channel by its name, or null.
+     * The ID of a server's text channel by its name, or null. An emoji and
+     * a separator before the name are left out: 🎯・goals is goals.
      */
     public function textChannelNamed(string $guild, string $name): ?string
     {
-        $channels = $this->request()->get($this->url("/guilds/{$guild}/channels"))->throw()->json();
-        $channel = collect($channels)->first(fn ($channel) => ($channel['type'] ?? null) === 0 && ($channel['name'] ?? null) === $name);
+        $channels = collect($this->request()->get($this->url("/guilds/{$guild}/channels"))->throw()->json())
+            ->filter(fn ($channel) => ($channel['type'] ?? null) === 0);
+        $channel = $channels->first(fn ($channel) => ($channel['name'] ?? null) === $name)
+            ?? $channels->first(fn ($channel) => preg_replace('/^[^\p{L}\p{N}]+/u', '', (string) ($channel['name'] ?? '')) === $name);
 
         return $channel ? (string) $channel['id'] : null;
     }

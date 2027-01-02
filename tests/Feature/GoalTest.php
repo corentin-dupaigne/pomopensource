@@ -299,3 +299,19 @@ test('when #goals refuses the post, the goal stays where it was typed', function
         ->and($response->json('data.content'))->toStartWith('🎯')
         ->and(FocusGoal::sole()->channel_id)->toBe('700000000000000009');
 });
+
+test('#goals is found with an emoji before its name', function (string $name) {
+    serverWithGoals(channels: [['id' => GOAL_CHANNEL, 'type' => 0, 'name' => $name]]);
+
+    goal($this, ['period' => 'day', 'hours' => 2], guild: '555', channel: '700000000000000009');
+
+    expect(FocusGoal::sole()->channel_id)->toBe(GOAL_CHANNEL);
+})->with(['🎯・goals', '🎯│goals', '🎯-goals', '┃goals']);
+
+test('a channel whose name only contains goals is not #goals', function () {
+    serverWithGoals(channels: [['id' => GOAL_CHANNEL, 'type' => 0, 'name' => 'team-goals']]);
+
+    goal($this, ['period' => 'day', 'hours' => 2], guild: '555', channel: '700000000000000009');
+
+    expect(FocusGoal::sole()->channel_id)->toBe('700000000000000009');
+});

@@ -36,14 +36,14 @@ function recapMember(string $discordId, int $minutes, bool $inServer = true): Us
     return $user;
 }
 
-function recapServer(bool $archive = true, bool $general = true): void
+function recapServer(bool $archive = true, bool $general = true, bool $emoji = false): void
 {
     $channels = [['id' => '800000000000000009', 'type' => 2, 'name' => 'weekly-recap']];
     if ($archive) {
-        $channels[] = ['id' => RECAP_ARCHIVE, 'type' => 0, 'name' => 'weekly-recap'];
+        $channels[] = ['id' => RECAP_ARCHIVE, 'type' => 0, 'name' => $emoji ? '🏆・weekly-recap' : 'weekly-recap'];
     }
     if ($general) {
-        $channels[] = ['id' => RECAP_GENERAL, 'type' => 0, 'name' => 'general'];
+        $channels[] = ['id' => RECAP_GENERAL, 'type' => 0, 'name' => $emoji ? '💬・general' : 'general'];
     }
     Http::fake([
         'discord.test/api/v10/guilds/'.RECAP_GUILD.'/channels' => Http::response($channels),
@@ -114,6 +114,16 @@ test('without #weekly-recap, the recap goes in #general', function () {
 
     expect(posted(RECAP_GENERAL))->toHaveCount(1)
         ->and(posted(RECAP_GENERAL)[0])->toStartWith('**🍅 Weekly recap**');
+});
+
+test('channels named with an emoji are found', function () {
+    recapServer(emoji: true);
+    recapMember('11', 60);
+
+    $this->artisan('discord:weekly-recap')->assertSuccessful();
+
+    expect(posted(RECAP_ARCHIVE))->toHaveCount(1)
+        ->and(posted(RECAP_GENERAL))->toHaveCount(1);
 });
 
 test('a dry run shows the recap and posts nothing', function () {
