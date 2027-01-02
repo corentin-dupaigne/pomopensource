@@ -5,6 +5,7 @@ use App\Models\FocusGoal;
 use App\Models\User;
 use App\Services\Goals;
 use Carbon\Carbon;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Http;
 
 const GOAL_CHANNEL = '700000000000000001';
@@ -211,4 +212,10 @@ test('the slash command is set in the pomopensource server', function () {
     Http::assertSent(fn ($request) => $request->method() === 'PUT'
         && $request->url() === 'https://discord.test/api/v10/applications/777/guilds/555/commands'
         && $request[0]['name'] === 'goal');
+});
+
+test('Discord needs no CSRF token, which tests never check', function () {
+    $route = app('router')->getRoutes()->getByName('discord.interactions');
+
+    expect($route->excludedMiddleware())->toContain(PreventRequestForgery::class);
 });
