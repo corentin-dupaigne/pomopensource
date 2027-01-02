@@ -35,14 +35,19 @@ function interact($test, array $interaction, ?string $secretKey = null)
     ], $body);
 }
 
-function goal($test, array $options = [], string $discordId = '4242')
+function goal($test, array $options = [], string $discordId = '4242', string $command = 'goal')
 {
     return interact($test, [
         'type' => 2,
         'channel_id' => GOAL_CHANNEL,
         'member' => ['user' => ['id' => $discordId]],
-        'data' => ['name' => 'goal', 'options' => collect($options)->map(fn ($value, $name) => ['name' => $name, 'value' => $value])->values()->all()],
+        'data' => ['name' => $command, 'options' => collect($options)->map(fn ($value, $name) => ['name' => $name, 'value' => $value])->values()->all()],
     ]);
+}
+
+function status($test)
+{
+    return goal($test, command: 'status');
 }
 
 function focused(User $user, int $minutes, ?Carbon $startedAt = null): FocusedSession
@@ -64,7 +69,7 @@ test('requests Discord did not sign are refused', function () {
 });
 
 test('a goal for today is announced in the channel', function () {
-    $response = goal($this, ['hours' => 4, 'what' => 'Organic chemistry'])->assertOk();
+    $response = goal($this, ['period' => 'day', 'hours' => 4, 'what' => 'Organic chemistry'])->assertOk();
 
     expect($response->json('type'))->toBe(4)
         ->and($response->json('data.content'))->toBe('🎯 <@4242> aims for **4h** of focus today on **Organic chemistry**.')
@@ -78,7 +83,7 @@ test('a goal for today is announced in the channel', function () {
 });
 
 test('a goal for the week lasts 7 days, next to the one for today', function () {
-    goal($this, ['hours' => 2]);
+    goal($this, ['period' => 'day', 'hours' => 2]);
     $response = goal($this, ['hours' => 20.5, 'period' => 'week']);
 
     expect($response->json('data.content'))->toBe('🎯 <@4242> aims for **20h30** of focus this week.')
@@ -87,11 +92,11 @@ test('a goal for the week lasts 7 days, next to the one for today', function () 
 });
 
 test('a new goal replaces the one of the same period, reached or not', function () {
-    goal($this, ['hours' => 2]);
+    goal($this, ['period' => 'day', 'hours' => 2]);
     FocusGoal::query()->update(['reached_at' => now()]);
     $this->travel(3)->hours();
 
-    goal($this, ['hours' => 5]);
+    goal($this, ['period' => 'day', 'hours' => 5]);
 
     $goal = FocusGoal::sole();
     expect($goal->minutes)->toBe(300)
@@ -105,13 +110,13 @@ test('goals out of range are refused, seen only by their author', function (arra
     expect($response->json('data.flags'))->toBe(64)
         ->and(FocusGoal::count())->toBe(0);
 })->with([
-    'more than a day' => [['hours' => 25]],
+    'more than a day' => [['period' => 'day', 'hours' => 25]],
     'more than a week' => [['hours' => 169, 'period' => 'week']],
-    'under 15 minutes' => [['hours' => 0.1]],
+    'under 15 minutes' => [['period' => 'day', 'hours' => 0.1]],
 ]);
 
 test('those who never used pomopensource are told how to start', function () {
-    $response = goal($this, ['hours' => 4], discordId: '9999');
+    $response = goal($this, ['period' => 'day', 'hours' => 4], discordId: '9999');
 
     expect($response->json('data.flags'))->toBe(64)
         ->and($response->json('data.content'))->toContain('Activities')
@@ -119,18 +124,18 @@ test('those who never used pomopensource are told how to start', function () {
 });
 
 test('what it is about is one plain line', function () {
-    goal($this, ['hours' => 1, 'what' => "**bold** @everyone <@1>\n# title"]);
+    goal($this, ['period' => 'day', 'hours' => 1, 'what' => "**bold** @everyone <@1>\n# title"]);
 
     expect(FocusGoal::sole()->label)->toBe('bold everyone 1 title');
 });
 
-test('without hours, the command shows the goals so far, privately', function () {
-    goal($this, ['hours' => 4, 'what' => 'maths']);
+test('/status shows the goals so far, privately', function () {
+    goal($this, ['period' => 'day', 'hours' => 4, 'what' => 'maths']);
     goal($this, ['hours' => 20, 'period' => 'week']);
     focused($this->user, 70);
     focused($this->user, 50, now()->subDay());
 
-    $response = goal($this);
+    $response = status($this);
 
     expect($response->json('data.flags'))->toBe(64)
         ->and($response->json('data.content'))->toBe(
@@ -139,13 +144,23 @@ test('without hours, the command shows the goals so far, privately', function ()
         );
 });
 
-test('without a goal, the command says how to set one', function () {
-    expect(goal($this)->json('data.content'))->toStartWith('No goal yet.');
+test('without a goal, /status says how to set one', function () {
+    expect(status($this)->json('data.content'))->toStartWith('No goal yet.');
 });
+
+test('/goal without hours or period sets nothing', function (array $options) {
+    $response = goal($this, $options);
+
+    expect($response->json('data.flags'))->toBe(64)
+        ->and(FocusGoal::count())->toBe(0);
+})->with([
+    'no hours' => [['period' => 'day', 'what' => 'maths']],
+    'no period' => [['hours' => 4]],
+]);
 
 test('reaching a goal is celebrated once, in its channel, with a mention', function () {
     Http::fake(['discord.test/*' => Http::response(['id' => '1'])]);
-    goal($this, ['hours' => 2, 'what' => 'maths']);
+    goal($this, ['period' => 'day', 'hours' => 2, 'what' => 'maths']);
     // Before the goal: not counted.
     focused($this->user, 60, now()->subHour());
     $session = focused($this->user, 60);
@@ -177,7 +192,7 @@ test('a goal for the week gets a trophy', function () {
 
 test('a goal past its end is not celebrated', function () {
     Http::fake();
-    goal($this, ['hours' => 1]);
+    goal($this, ['period' => 'day', 'hours' => 1]);
     $this->travel(25)->hours();
     focused($this->user, 60);
 
@@ -189,7 +204,7 @@ test('a goal past its end is not celebrated', function () {
 test('saving focus time checks the goals', function () {
     Http::fake(['discord.test/*' => Http::response(['id' => '1'])]);
     $this->withoutDefer();
-    goal($this, ['hours' => 1]);
+    goal($this, ['period' => 'day', 'hours' => 1]);
     $startedAt = now()->addMinute();
     $this->travelTo($startedAt);
     $this->actingAs($this->user)->postJson('/focused-sessions', ['started_at' => $startedAt->toISOString()])->assertOk();
@@ -203,7 +218,7 @@ test('saving focus time checks the goals', function () {
     Http::assertSent(fn ($request) => $request['content'] === '🎉 <@4242> reached their 1h goal today!');
 });
 
-test('the slash command is set in the pomopensource server', function () {
+test('the slash commands are set in the pomopensource server', function () {
     config(['services.discord.community_guild_id' => '555', 'services.discord.bot_application_id' => '777']);
     Http::fake();
 
@@ -211,7 +226,7 @@ test('the slash command is set in the pomopensource server', function () {
 
     Http::assertSent(fn ($request) => $request->method() === 'PUT'
         && $request->url() === 'https://discord.test/api/v10/applications/777/guilds/555/commands'
-        && $request[0]['name'] === 'goal');
+        && $request[0]['name'] === 'goal' && $request[1]['name'] === 'status');
 });
 
 test('Discord needs no CSRF token, which tests never check', function () {
