@@ -30,6 +30,7 @@ class CopyFromMysql extends Command
         'activity_launches' => 'id',
         'click_counts' => 'id',
         'community_members' => 'discord_id',
+        'focus_goals' => 'id',
     ];
 
     private const NOT_COPIED = ['cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'migrations'];

@@ -3,13 +3,15 @@
 use App\Http\Controllers\ActivityRoomController;
 use App\Http\Controllers\ClickCountController;
 use App\Http\Controllers\DiscordActivityController;
+use App\Http\Controllers\DiscordInteractionController;
+use App\Http\Controllers\FocusedSessionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\UserSettingsController;
 use App\Http\Controllers\UserStatsController;
-use App\Http\Controllers\FocusedSessionController;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +37,10 @@ Route::post('/discord/token', [DiscordActivityController::class, 'token'])
     ->middleware('throttle:20,1')
     ->name('discord.token');
 Route::get('/discord/session', [DiscordActivityController::class, 'session'])->name('discord.session');
+// The bot's slash commands, sent by Discord and signed: no CSRF token.
+Route::post('/discord/interactions', [DiscordInteractionController::class, 'handle'])
+    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->name('discord.interactions');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', function () {
