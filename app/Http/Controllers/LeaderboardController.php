@@ -75,9 +75,9 @@ class LeaderboardController extends Controller
      * first, each day capped. Nobody is listed with nothing, nor those who
      * chose not to appear. The pomopensource server also counts all the
      * focus time of its members, wherever they focused: few of them launch
-     * the Activity there.
+     * the Activity there. The weekly recap posts the same ranking.
      */
-    private function ranking(string $guild, ?int $days)
+    public function ranking(string $guild, ?int $days)
     {
         $community = $guild === config('services.discord.community_guild_id');
 

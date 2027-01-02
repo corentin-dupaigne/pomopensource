@@ -65,7 +65,15 @@ class DiscordInteractionController extends Controller
         $here = (string) $interaction['channel_id'];
         $shared = $this->goalsChannel($interaction['guild_id'] ?? null) ?? $here;
 
-        $goal = FocusGoal::updateOrCreate(['user_id' => $user->id, 'period' => $period], [
+        // A new goal replaces the one still running, or ends it when it was
+        // reached: the weekly recap counts reached goals.
+        $running = FocusGoal::where('user_id', $user->id)->where('period', $period)->where('ends_at', '>', now());
+        (clone $running)->whereNotNull('reached_at')->update(['ends_at' => now()]);
+        $running->whereNull('reached_at')->delete();
+
+        $goal = FocusGoal::create([
+            'user_id' => $user->id,
+            'period' => $period,
             'minutes' => $minutes,
             'label' => $this->label($options->get('what')),
             'channel_id' => $shared,
