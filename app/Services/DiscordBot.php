@@ -42,6 +42,30 @@ class DiscordBot
         return $ids;
     }
 
+    /**
+     * Post a message, pinging only the users named.
+     *
+     * @param  list<string>  $mention
+     */
+    public function post(string $channel, string $content, array $mention = []): void
+    {
+        $this->request()->post($this->url("/channels/{$channel}/messages"), [
+            'content' => $content,
+            'allowed_mentions' => ['parse' => [], 'users' => $mention],
+        ])->throw();
+    }
+
+    /**
+     * Set the bot's slash commands in a server: they show up at once.
+     *
+     * @param  list<array>  $commands
+     */
+    public function setCommands(string $guild, array $commands): void
+    {
+        $application = config('services.discord.bot_application_id');
+        $this->request()->put($this->url("/applications/{$application}/guilds/{$guild}/commands"), $commands)->throw();
+    }
+
     private function request()
     {
         if (! $this->configured()) {

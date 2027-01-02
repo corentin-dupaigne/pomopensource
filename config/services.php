@@ -43,6 +43,9 @@ return [
         // its token the app does nothing there.
         'bot_token' => env('DISCORD_BOT_TOKEN'),
         'community_guild_id' => env('DISCORD_COMMUNITY_GUILD_ID', '1558160855739404378'),
+        // Public: Discord signs the bot's slash commands with this key.
+        'bot_application_id' => env('DISCORD_BOT_APPLICATION_ID', '1585273185400655956'),
+        'bot_public_key' => env('DISCORD_BOT_PUBLIC_KEY', 'af84c23f7941eb0b9d665ce4357ec74d386e6f3c3342b06a39c220f58784f3a7'), // gitleaks:allow (public, not a token)
     ],
 
     'slack' => [

@@ -6,11 +6,13 @@ use App\Models\ActivityLaunch;
 use App\Models\FocusedSession;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\Goals;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+
+use function Illuminate\Support\defer;
 
 class FocusedSessionController extends Controller
 {
@@ -86,7 +88,7 @@ class FocusedSessionController extends Controller
         }
         // A page loaded before the subject field, still open, sends a note
         // and no project: like the migration, the note is the subject.
-        if (!array_key_exists('subject', $validated) && empty($validated['project_id'])
+        if (! array_key_exists('subject', $validated) && empty($validated['project_id'])
             && Project::clean($validated['note'] ?? '') !== '') {
             $validated['subject'] = $validated['note'];
             $end['note'] = null;
@@ -107,6 +109,7 @@ class FocusedSessionController extends Controller
         // set in the future, whose sessions were started now.
         if (empty($validated['started_at']) || $this->isInFuture($validated['started_at'])) {
             $sessions->whereNull('ended_at')->latest()->firstOrFail()->update($end);
+            $this->checkGoals($request);
 
             return response()->json(['project' => $project ?: null]);
         }
@@ -115,7 +118,7 @@ class FocusedSessionController extends Controller
         $startedAt = (new FocusedSession)->fromDateTime($validated['started_at']);
         $focusedSession = $sessions->where('started_at', $startedAt)->first();
 
-        if (!$focusedSession) {
+        if (! $focusedSession) {
             $focusedSession = $request->user()->focusedSessions()->create($end + [
                 'started_at' => $startedAt,
                 'guild_id' => $this->guildOf($validated['instance_id'] ?? null),
@@ -127,11 +130,24 @@ class FocusedSessionController extends Controller
             // progress sent just before the end and arriving after it.
             return response()->json(['project' => $project ?: null]);
         }
+        $this->checkGoals($request);
 
         return response()->json([
             'project' => $project ?: null,
             'stats_hint' => $this->statsHint($request, $focusedSession),
         ]);
+    }
+
+    /**
+     * The time just saved may reach a goal set with /goal: checked once the
+     * answer is sent, as it may post in Discord.
+     */
+    private function checkGoals(Request $request): void
+    {
+        if (config('services.discord.bot_token')) {
+            $user = $request->user();
+            defer(fn () => app(Goals::class)->check($user));
+        }
     }
 
     /**
