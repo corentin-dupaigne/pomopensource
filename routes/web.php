@@ -11,7 +11,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\UserSettingsController;
 use App\Http\Controllers\UserStatsController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -39,7 +39,7 @@ Route::post('/discord/token', [DiscordActivityController::class, 'token'])
 Route::get('/discord/session', [DiscordActivityController::class, 'session'])->name('discord.session');
 // The bot's slash commands, sent by Discord and signed: no CSRF token.
 Route::post('/discord/interactions', [DiscordInteractionController::class, 'handle'])
-    ->withoutMiddleware([ValidateCsrfToken::class])
+    ->withoutMiddleware([PreventRequestForgery::class])
     ->name('discord.interactions');
 
 Route::middleware(['auth', 'verified'])->group(function () {
