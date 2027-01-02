@@ -38,6 +38,8 @@ discord:
   # clientId is set.
   existingSecret: ""
   existingSecretKey: DISCORD_CLIENT_SECRET
+  # Key of the community server's bot token in that Secret. Optional.
+  botTokenKey: DISCORD_BOT_TOKEN
 
 # The database the app uses: mysql (the bundled one) or pgsql (see postgres).
 database:

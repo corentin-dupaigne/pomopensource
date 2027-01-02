@@ -48,6 +48,14 @@ spec:
             secretKeyRef:
               name: {{ required "discord.existingSecret is required when discord.clientId is set" .Values.discord.existingSecret }}
               key: {{ .Values.discord.existingSecretKey | default "DISCORD_CLIENT_SECRET" }}
+        # The bot of the pomopensource server, in the same Secret. Without
+        # it the app does nothing in that server.
+        - name: DISCORD_BOT_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.discord.existingSecret }}
+              key: {{ .Values.discord.botTokenKey | default "DISCORD_BOT_TOKEN" }}
+              optional: true
         {{- end }}
         livenessProbe:
           httpGet:
