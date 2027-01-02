@@ -63,7 +63,7 @@ class LeaderboardController extends Controller
     public function seen(Request $request)
     {
         $user = $request->user();
-        if (!$user->leaderboard_seen_at) {
+        if (! $user->leaderboard_seen_at) {
             $user->forceFill(['leaderboard_seen_at' => now()])->save();
         }
 
@@ -73,13 +73,18 @@ class LeaderboardController extends Controller
     /**
      * Accounts with focus time in the server's calls over the period, most
      * first, each day capped. Nobody is listed with nothing, nor those who
-     * chose not to appear.
+     * chose not to appear. The pomopensource server also counts all the
+     * focus time of its members, wherever they focused: few of them launch
+     * the Activity there.
      */
     private function ranking(string $guild, ?int $days)
     {
+        $community = $guild === config('services.discord.community_guild_id');
+
         $daily = DB::table('focused_sessions')
             ->join('users', 'users.id', '=', 'focused_sessions.user_id')
-            ->where('focused_sessions.guild_id', $guild)
+            ->where(fn ($query) => $query->where('focused_sessions.guild_id', $guild)
+                ->when($community, fn ($query) => $query->orWhereIn('users.discord_id', DB::table('community_members')->select('discord_id'))))
             ->where('focused_sessions.minute_focused', '>', 0)
             ->whereNotNull('users.discord_id')
             ->whereNotIn('focused_sessions.user_id', $this->hiddenUserIds())

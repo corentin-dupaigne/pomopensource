@@ -5,6 +5,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\UserSetting;
 use Database\Seeders\SettingsSeeder;
+use Illuminate\Support\Facades\DB;
 
 const BOARD_GUILD = '900000000000000001';
 const BOARD_CALL = 'i-1427-gc-900000000000000001-900000000000000002';
@@ -153,4 +154,40 @@ test('opening a leaderboard once stops its icon saying new', function () {
 
     expect($first)->not->toBeNull()
         ->and($this->viewer->fresh()->leaderboard_seen_at->equalTo($first))->toBeTrue();
+});
+
+test('the pomopensource server counts all the focus time of its members', function () {
+    config(['services.discord.community_guild_id' => BOARD_GUILD]);
+    $ada = boardMember('Ada');
+    $linus = boardMember('Linus');
+    DB::table('community_members')->insert(['discord_id' => $ada->discord_id]);
+    focusedInGuild($ada, 30, guild: '900000000000000009');
+    focusedInGuild($ada, 20, guild: null);
+    focusedInGuild($linus, 100, guild: '900000000000000009');
+    // Still counted here: focused in the server's own calls.
+    focusedInGuild($this->viewer, 10);
+
+    $response = leaderboard($this);
+
+    expect($response->json('entries.*.user.global_name'))->toBe(['Ada', 'Viewer'])
+        ->and($response->json('entries.*.minutes'))->toBe([50, 10]);
+});
+
+test('other servers do not count their members\' time elsewhere', function () {
+    config(['services.discord.community_guild_id' => '900000000000000009']);
+    $ada = boardMember('Ada');
+    DB::table('community_members')->insert(['discord_id' => $ada->discord_id]);
+    focusedInGuild($ada, 30, guild: '900000000000000009');
+
+    expect(leaderboard($this)->json('entries'))->toBe([]);
+});
+
+test('members who chose not to appear are not listed in the pomopensource server either', function () {
+    config(['services.discord.community_guild_id' => BOARD_GUILD]);
+    $ada = boardMember('Ada');
+    DB::table('community_members')->insert(['discord_id' => $ada->discord_id]);
+    UserSetting::create(['user_id' => $ada->id, 'setting_id' => Setting::where('key', 'show_in_leaderboards')->value('id'), 'value' => '0']);
+    focusedInGuild($ada, 30, guild: null);
+
+    expect(leaderboard($this)->json('entries'))->toBe([]);
 });

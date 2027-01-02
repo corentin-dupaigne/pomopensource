@@ -39,6 +39,10 @@ return [
         // Until this day the app calls the server new: it explains why it has
         // few members yet. Empty never does.
         'invite_new_until' => env('DISCORD_INVITE_NEW_UNTIL', '2027-01-31'),
+        // The bot in that server, a Discord application of its own. Without
+        // its token the app does nothing there.
+        'bot_token' => env('DISCORD_BOT_TOKEN'),
+        'community_guild_id' => env('DISCORD_COMMUNITY_GUILD_ID', '1558160855739404378'),
     ],
 
     'slack' => [
