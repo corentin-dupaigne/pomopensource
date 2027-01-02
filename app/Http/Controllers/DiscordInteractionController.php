@@ -4,7 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\FocusGoal;
 use App\Models\User;
+use App\Services\DiscordBot;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * The slash commands of the pomopensource server's bot. Discord sends each
@@ -12,6 +16,8 @@ use Illuminate\Http\Request;
  */
 class DiscordInteractionController extends Controller
 {
+    public function __construct(private DiscordBot $bot) {}
+
     private const PING = 1;
 
     private const COMMAND = 2;
@@ -56,16 +62,55 @@ class DiscordInteractionController extends Controller
             return $this->reply('A goal '.($period === 'week' ? 'for the week' : 'for today').' is between 15min and '.FocusGoal::duration($max).'.', private: true);
         }
 
+        $here = (string) $interaction['channel_id'];
+        $shared = $this->goalsChannel($interaction['guild_id'] ?? null) ?? $here;
+
         $goal = FocusGoal::updateOrCreate(['user_id' => $user->id, 'period' => $period], [
             'minutes' => $minutes,
             'label' => $this->label($options->get('what')),
-            'channel_id' => (string) $interaction['channel_id'],
+            'channel_id' => $shared,
             'starts_at' => now(),
             'ends_at' => now()->addDays(FocusGoal::PERIODS[$period]),
             'reached_at' => null,
         ]);
+        $announce = "🎯 <@{$discordId}> aims for **".FocusGoal::duration($minutes)."** of focus {$goal->periodText()}{$goal->about()}.";
 
-        return $this->reply("🎯 <@{$discordId}> aims for **".FocusGoal::duration($minutes)."** of focus {$goal->periodText()}{$goal->about()}.");
+        if ($shared === $here) {
+            return $this->reply($announce);
+        }
+
+        // Typed elsewhere: goals are all shared in #goals, where they are
+        // celebrated too.
+        try {
+            $this->bot->post($shared, $announce);
+        } catch (Throwable $e) {
+            Log::warning('Could not share a goal in #goals', ['error' => $e->getMessage()]);
+            $goal->update(['channel_id' => $here]);
+
+            return $this->reply($announce);
+        }
+
+        return $this->reply("✅ Goal set! Shared in <#{$shared}>.", private: true);
+    }
+
+    /**
+     * The server's #goals, found by its name, or null.
+     */
+    private function goalsChannel(?string $guild): ?string
+    {
+        if (! $guild || ! $this->bot->configured()) {
+            return null;
+        }
+
+        return Cache::remember("discord.goals-channel.{$guild}", now()->addHour(), function () use ($guild) {
+            try {
+                return $this->bot->textChannelNamed($guild, 'goals');
+            } catch (Throwable $e) {
+                Log::warning('Could not read the server\'s channels', ['error' => $e->getMessage()]);
+
+                return null;
+            }
+        });
     }
 
     /**

@@ -43,6 +43,17 @@ class DiscordBot
     }
 
     /**
+     * The ID of a server's text channel by its name, or null.
+     */
+    public function textChannelNamed(string $guild, string $name): ?string
+    {
+        $channels = $this->request()->get($this->url("/guilds/{$guild}/channels"))->throw()->json();
+        $channel = collect($channels)->first(fn ($channel) => ($channel['type'] ?? null) === 0 && ($channel['name'] ?? null) === $name);
+
+        return $channel ? (string) $channel['id'] : null;
+    }
+
+    /**
      * Post a message, pinging only the users named.
      *
      * @param  list<string>  $mention

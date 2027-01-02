@@ -35,11 +35,12 @@ function interact($test, array $interaction, ?string $secretKey = null)
     ], $body);
 }
 
-function goal($test, array $options = [], string $discordId = '4242', string $command = 'goal')
+function goal($test, array $options = [], string $discordId = '4242', string $command = 'goal', ?string $guild = null, string $channel = GOAL_CHANNEL)
 {
     return interact($test, [
         'type' => 2,
-        'channel_id' => GOAL_CHANNEL,
+        'guild_id' => $guild,
+        'channel_id' => $channel,
         'member' => ['user' => ['id' => $discordId]],
         'data' => ['name' => $command, 'options' => collect($options)->map(fn ($value, $name) => ['name' => $name, 'value' => $value])->values()->all()],
     ]);
@@ -233,4 +234,54 @@ test('Discord needs no CSRF token, which tests never check', function () {
     $route = app('router')->getRoutes()->getByName('discord.interactions');
 
     expect($route->excludedMiddleware())->toContain(PreventRequestForgery::class);
+});
+
+function serverWithGoals(array $channels = [['id' => GOAL_CHANNEL, 'type' => 0, 'name' => 'goals']], int $post = 200): void
+{
+    Http::fake([
+        'discord.test/api/v10/guilds/555/channels' => Http::response(array_merge([['id' => '700000000000000009', 'type' => 0, 'name' => 'general']], $channels)),
+        'discord.test/api/v10/channels/*/messages' => Http::response(['id' => '1'], $post),
+    ]);
+}
+
+test('typed in #goals, the goal is announced there as the answer', function () {
+    serverWithGoals();
+
+    $response = goal($this, ['period' => 'day', 'hours' => 2], guild: '555');
+
+    expect($response->json('data.flags'))->toBe(0)
+        ->and($response->json('data.content'))->toStartWith('🎯 <@4242> aims for **2h**');
+    Http::assertNotSent(fn ($request) => $request->method() === 'POST');
+});
+
+test('typed elsewhere, the goal is shared in #goals and its author told so', function () {
+    serverWithGoals();
+
+    $response = goal($this, ['period' => 'day', 'hours' => 2], guild: '555', channel: '700000000000000009');
+
+    expect($response->json('data.flags'))->toBe(64)
+        ->and($response->json('data.content'))->toBe('✅ Goal set! Shared in <#'.GOAL_CHANNEL.'>.')
+        ->and(FocusGoal::sole()->channel_id)->toBe(GOAL_CHANNEL);
+    Http::assertSent(fn ($request) => $request->url() === 'https://discord.test/api/v10/channels/'.GOAL_CHANNEL.'/messages'
+        && $request['content'] === '🎯 <@4242> aims for **2h** of focus today.'
+        && $request['allowed_mentions'] === ['parse' => [], 'users' => []]);
+});
+
+test('without a #goals, the goal stays where it was typed', function () {
+    serverWithGoals(channels: []);
+
+    $response = goal($this, ['period' => 'day', 'hours' => 2], guild: '555', channel: '700000000000000009');
+
+    expect($response->json('data.flags'))->toBe(0)
+        ->and(FocusGoal::sole()->channel_id)->toBe('700000000000000009');
+});
+
+test('when #goals refuses the post, the goal stays where it was typed', function () {
+    serverWithGoals(post: 403);
+
+    $response = goal($this, ['period' => 'day', 'hours' => 2], guild: '555', channel: '700000000000000009');
+
+    expect($response->json('data.flags'))->toBe(0)
+        ->and($response->json('data.content'))->toStartWith('🎯')
+        ->and(FocusGoal::sole()->channel_id)->toBe('700000000000000009');
 });
